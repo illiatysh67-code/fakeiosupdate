@@ -14,7 +14,7 @@
     --text-primary: #000000;
     --text-secondary: #8e8e93;
     --chev-color: #c7c7cc;
-    --btn-shadow: 0 1px 3px rgba(0,0,0,.08);
+    --track-bg: #e5e5ea;
   }
 
   body.dark-theme {
@@ -22,7 +22,7 @@
     --text-primary: #ffffff;
     --text-secondary: #98989d;
     --chev-color: #545458;
-    --btn-shadow: 0 1px 3px rgba(0,0,0,.35);
+    --track-bg: #3a3a3c;
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -51,26 +51,10 @@
   .nav {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     padding: 8px 16px 14px;
     position: relative;
-  }
-  .back {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--bg-card);
-    border: none;
-    font-size: 24px;
-    line-height: 1;
-    color: var(--text-primary);
-    cursor: pointer;
-    box-shadow: var(--btn-shadow);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2;
-    transition: background-color 0.2s, color 0.2s;
+    min-height: 52px;
   }
   .nav-title {
     position: absolute;
@@ -171,6 +155,13 @@
     display: block;
     margin-top: 2px;
   }
+  .app-meta .downloaded-badge {
+    display: none;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    margin-top: 1px;
+  }
   .desc {
     font-size: 16px;
     line-height: 1.4;
@@ -182,6 +173,32 @@
     text-decoration: underline;
     cursor: pointer;
   }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    display: none;
+    margin-top: 18px;
+  }
+  .progress-track {
+    width: 100%;
+    height: 6px;
+    background: var(--track-bg);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    width: 0%;
+    height: 100%;
+    background: #007aff;
+    border-radius: 999px;
+    transition: width 0.25s linear;
+  }
+  .progress-status {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
   .btn-primary {
     display: block;
     width: 100%;
@@ -195,6 +212,9 @@
     font-weight: 600;
     text-align: center;
     cursor: pointer;
+  }
+  .btn-primary:active {
+    opacity: 0.85;
   }
   .btn-secondary {
     display: block;
@@ -373,7 +393,6 @@
 
 <div class="screen">
   <div class="nav">
-    <button class="back" title="Back">‹</button>
     <div class="nav-title"><span contenteditable="true" spellcheck="false">Software Update</span></div>
     <button class="settings-trigger" onclick="openModal()" title="Settings">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -400,6 +419,7 @@
         <div class="app-meta">
           <span id="iosVersionText" contenteditable="true" spellcheck="false">iOS 26.7</span>
           <span id="iosSizeText" class="size" contenteditable="true" spellcheck="false">6.25 GB</span>
+          <span id="downloadedBadge" class="downloaded-badge" contenteditable="true" spellcheck="false">Downloaded</span>
         </div>
       </div>
       <p id="descText1" class="desc" contenteditable="true" spellcheck="false">This update provides security fixes for your iPhone.</p>
@@ -407,8 +427,17 @@
         <span id="descText2" contenteditable="true" spellcheck="false">For information on the security content of Apple software updates, please visit this website:</span>
         <a id="securityLink" href="javascript:void(0)" onclick="openModal()">https://example.com/security</a>
       </p>
-      <button class="btn-primary"><span contenteditable="true" spellcheck="false">Update Now</span></button>
-      <button class="btn-secondary"><span contenteditable="true" spellcheck="false">Update Tonight</span></button>
+
+      <!-- 30-SECOND DOWNLOAD PROGRESS -->
+      <div id="progressWrap" class="progress-wrap">
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div id="progressStatus" class="progress-status">Update Requested...</div>
+      </div>
+
+      <button id="primaryBtn" class="btn-primary" onclick="handlePrimaryAction()"><span id="primaryBtnText">Update Now</span></button>
+      <button id="secondaryBtn" class="btn-secondary" onclick="handlePrimaryAction()"><span id="secondaryBtnText">Update Tonight</span></button>
     </div>
   </div>
 
@@ -480,7 +509,7 @@
       <input type="file" accept="image/*" onchange="uploadIcon(this)">
     </label>
 
-    <p>You can also tap any text directly on the screen to edit it. Tap the link or top-right settings icon to reopen this menu.</p>
+    <p>Tap "Update Now" to run the 30-second download animation. Once it says "Downloaded", tapping "Install Now" resets it back to the un-downloaded screen.</p>
   </div>
 </div>
 
@@ -488,6 +517,81 @@
   const modal = document.getElementById('modalBackdrop');
   const themeColorMeta = document.getElementById('themeColorMeta');
   let themeMode = 'auto';
+
+  // Download state: 'idle' | 'downloading' | 'downloaded'
+  let updateStage = 'idle';
+  let downloadTimer = null;
+
+  function handlePrimaryAction() {
+    if (updateStage === 'idle') {
+      startDownload();
+    } else if (updateStage === 'downloaded') {
+      resetToUndownloaded();
+    }
+  }
+
+  function startDownload() {
+    updateStage = 'downloading';
+    const progressWrap = document.getElementById('progressWrap');
+    const progressFill = document.getElementById('progressFill');
+    const progressStatus = document.getElementById('progressStatus');
+    const primaryBtn = document.getElementById('primaryBtn');
+    const secondaryBtn = document.getElementById('secondaryBtn');
+
+    primaryBtn.style.display = 'none';
+    secondaryBtn.style.display = 'none';
+    progressWrap.style.display = 'block';
+    progressFill.style.width = '0%';
+    progressStatus.textContent = 'Update Requested...';
+
+    const durationMs = 30000; // 30 seconds
+    const startTime = Date.now();
+
+    clearInterval(downloadTimer);
+    downloadTimer = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      const pct = Math.min(100, (elapsed / durationMs) * 100);
+      const remaining = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
+
+      progressFill.style.width = pct + '%';
+
+      if (elapsed < 2000) {
+        progressStatus.textContent = 'Update Requested...';
+      } else if (remaining > 1) {
+        progressStatus.textContent = `Downloading... — About ${remaining} seconds remaining`;
+      } else if (remaining === 1) {
+        progressStatus.textContent = 'Downloading... — About 1 second remaining';
+      } else {
+        progressStatus.textContent = 'Preparing Update...';
+      }
+
+      if (elapsed >= durationMs) {
+        clearInterval(downloadTimer);
+        finishDownload();
+      }
+    }, 100);
+  }
+
+  function finishDownload() {
+    updateStage = 'downloaded';
+    document.getElementById('progressWrap').style.display = 'none';
+    document.getElementById('downloadedBadge').style.display = 'block';
+    document.getElementById('primaryBtn').style.display = 'block';
+    document.getElementById('primaryBtnText').textContent = 'Install Now';
+    document.getElementById('secondaryBtn').style.display = 'none';
+  }
+
+  function resetToUndownloaded() {
+    clearInterval(downloadTimer);
+    updateStage = 'idle';
+    document.getElementById('progressWrap').style.display = 'none';
+    document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('downloadedBadge').style.display = 'none';
+    document.getElementById('primaryBtn').style.display = 'block';
+    document.getElementById('primaryBtnText').textContent = 'Update Now';
+    document.getElementById('secondaryBtn').style.display = 'block';
+    document.getElementById('secondaryBtnText').textContent = 'Update Tonight';
+  }
 
   function openModal() {
     document.getElementById('versionInput').value = document.getElementById('iosVersionText').textContent;
@@ -509,6 +613,7 @@
   function setState(s) {
     document.getElementById('updateView').style.display = s === 'update' ? 'block' : 'none';
     document.getElementById('noUpdateView').style.display = s === 'none' ? 'block' : 'none';
+    if (s === 'update') resetToUndownloaded();
     closeModal();
   }
 
