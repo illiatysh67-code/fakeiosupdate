@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" id="themeColorMeta" content="#f2f2f7">
+<title>Software Update</title>
+<style>
+  :root {
+    --bg-page: #f2f2f7;
+    --bg-card: #ffffff;
+    --text-primary: #000000;
+    --text-secondary: #8e8e93;
+    --chev-color: #c7c7cc;
+    --btn-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+
+  body.dark-theme {
+    --bg-card: #1c1c1e;
+    --text-primary: #ffffff;
+    --text-secondary: #98989d;
+    --chev-color: #545458;
+    --btn-shadow: 0 1px 3px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100vh;
+    background-color: var(--bg-page);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Helvetica, Arial, sans-serif;
+    color: var(--text-primary);
+    overflow-x: hidden;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .screen {
+    width: 100%;
+    max-width: 500px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding-top: calc(env(safe-area-inset-top) + 12px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 30px);
+    position: relative;
+  }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px 14px;
+    position: relative;
+  }
+  .back {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: none;
+    font-size: 24px;
+    line-height: 1;
+    color: var(--text-primary);
+    cursor: pointer;
+    box-shadow: var(--btn-shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .nav-title {
+    position: absolute;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    pointer-events: none;
+    transition: color 0.2s;
+  }
+  .nav-title span { pointer-events: auto; }
+
+  .settings-trigger {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.65;
+    transition: opacity 0.2s, color 0.2s;
+  }
+  .settings-trigger:hover, .settings-trigger:active { opacity: 1; }
+
+  [contenteditable="true"] {
+    outline: none;
+    border-radius: 4px;
+    cursor: text;
+  }
+  [contenteditable="true"]:focus {
+    background: rgba(0, 122, 255, 0.16);
+    box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.3);
+  }
+
+  .group {
+    background: var(--bg-card);
+    border-radius: 14px;
+    margin: 0 16px 16px;
+    overflow: hidden;
+    transition: background-color 0.2s;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    font-size: 17px;
+    color: var(--text-primary);
+    transition: color 0.2s;
+  }
+  .row .value { color: var(--text-secondary); }
+  .chev { color: var(--chev-color); margin-left: 6px; }
+
+  .update-card {
+    background: var(--bg-card);
+    border-radius: 14px;
+    margin: 0 16px;
+    padding: 16px;
+    transition: background-color 0.2s;
+  }
+  .app-head {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .app-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    flex-shrink: 0;
+    cursor: pointer;
+    background: linear-gradient(135deg, #7ee8d6, #2c6fd6 55%, #1a2f8f);
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,.9);
+    font-size: 30px;
+    font-weight: 400;
+  }
+  .app-meta {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .app-meta .size {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    display: block;
+    margin-top: 2px;
+  }
+  .desc {
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--text-primary);
+    margin: 16px 0 0;
+  }
+  .desc a {
+    color: #0a84ff;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .btn-primary {
+    display: block;
+    width: 100%;
+    margin-top: 18px;
+    padding: 15px;
+    border: none;
+    border-radius: 14px;
+    background: #007aff;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+  }
+  .btn-secondary {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+    padding: 6px;
+    border: none;
+    background: none;
+    color: #0a84ff;
+    font-size: 17px;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .uptodate {
+    display: none;
+    text-align: center;
+    padding: 120px 30px 0;
+  }
+  .check {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--text-secondary);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin-bottom: 18px;
+  }
+  .uptodate h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 6px;
+    color: var(--text-primary);
+  }
+  .uptodate .ver {
+    font-size: 15px;
+    color: var(--text-secondary);
+  }
+  .uptodate .more {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 17px;
+    color: #0a84ff;
+  }
+
+  /* POPUP MODAL */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .controls {
+    width: 100%;
+    max-width: 360px;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 16px 40px rgba(0,0,0,.3);
+    font-size: 14px;
+    color: #222;
+    animation: popIn 0.18s ease-out;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.92); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .modal-header h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #000;
+  }
+  .close-btn {
+    background: #e5e5ea;
+    border: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 16px;
+    font-weight: 600;
+    color: #555;
+    cursor: pointer;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .controls button.action-btn {
+    display: block;
+    width: 100%;
+    margin: 6px 0;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid #d1d1d6;
+    background: #f7f7f9;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: #000;
+  }
+  .controls button.action-btn:active {
+    background: #e5e5ea;
+  }
+  .controls label {
+    display: block;
+    margin-top: 12px;
+    font-weight: 600;
+    font-size: 13px;
+    color: #3a3a3c;
+  }
+  .controls input[type="text"],
+  .controls textarea,
+  .controls input[type="file"] {
+    width: 100%;
+    margin-top: 5px;
+    font-family: inherit;
+    color: #000;
+  }
+  .controls input[type="text"],
+  .controls textarea {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #d1d1d6;
+    font-size: 14px;
+    background: #fff;
+  }
+  .controls textarea {
+    resize: vertical;
+    min-height: 56px;
+  }
+  .color-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 5px;
+  }
+  .controls input[type="color"] {
+    width: 48px;
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    cursor: pointer;
+    padding: 0;
+  }
+  .controls p {
+    color: #666;
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 14px 0 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="screen">
+  <div class="nav">
+    <button class="back" title="Back">‹</button>
+    <div class="nav-title"><span contenteditable="true" spellcheck="false">Software Update</span></div>
+    <button class="settings-trigger" onclick="openModal()" title="Settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+  </div>
+
+  <div class="group">
+    <div class="row">
+      <span contenteditable="true" spellcheck="false">Automatic Updates</span>
+      <span class="value"><span contenteditable="true" spellcheck="false">On</span> <span class="chev">›</span></span>
+    </div>
+  </div>
+
+  <!-- UPDATE AVAILABLE VIEW -->
+  <div id="updateView">
+    <div class="update-card">
+      <div class="app-head">
+        <div class="app-icon" id="iconBox" title="Tap to upload an image">
+          <span id="iconText" contenteditable="true" spellcheck="false">26</span>
+        </div>
+        <div class="app-meta">
+          <span id="iosVersionText" contenteditable="true" spellcheck="false">iOS 26.7</span>
+          <span id="iosSizeText" class="size" contenteditable="true" spellcheck="false">6.25 GB</span>
+        </div>
+      </div>
+      <p id="descText1" class="desc" contenteditable="true" spellcheck="false">This update provides security fixes for your iPhone.</p>
+      <p class="desc">
+        <span id="descText2" contenteditable="true" spellcheck="false">For information on the security content of Apple software updates, please visit this website:</span>
+        <a id="securityLink" href="javascript:void(0)" onclick="openModal()">https://example.com/security</a>
+      </p>
+      <button class="btn-primary"><span contenteditable="true" spellcheck="false">Update Now</span></button>
+      <button class="btn-secondary"><span contenteditable="true" spellcheck="false">Update Tonight</span></button>
+    </div>
+  </div>
+
+  <!-- NO UPDATES VIEW -->
+  <div class="uptodate" id="noUpdateView">
+    <div class="check">✓</div>
+    <h2 contenteditable="true" spellcheck="false">No Software Updates Found</h2>
+    <div class="ver" contenteditable="true" spellcheck="false">iOS 26.0</div>
+    <div class="more" contenteditable="true" spellcheck="false">More Details</div>
+  </div>
+</div>
+
+<!-- POPUP CONTROLS MODAL -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeModalOnBackdrop(event)">
+  <div class="controls">
+    <div class="modal-header">
+      <h3>Edit Screen</h3>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="btn-row">
+      <button class="action-btn" onclick="setState('update')">Update Available</button>
+      <button class="action-btn" onclick="setState('none')">No Updates</button>
+    </div>
+
+    <label>iOS Version:
+      <input type="text" id="versionInput" oninput="document.getElementById('iosVersionText').textContent = this.value">
+    </label>
+
+    <label>Update Size:
+      <input type="text" id="sizeInput" oninput="document.getElementById('iosSizeText').textContent = this.value">
+    </label>
+
+    <label>First Paragraph:
+      <textarea id="desc1Input" oninput="document.getElementById('descText1').textContent = this.value"></textarea>
+    </label>
+
+    <label>Second Paragraph:
+      <textarea id="desc2Input" oninput="document.getElementById('descText2').textContent = this.value"></textarea>
+    </label>
+
+    <label>Link Text:
+      <input type="text" id="linkInput" oninput="document.getElementById('securityLink').textContent = this.value">
+    </label>
+
+    <label>Page & Top Bar Color:
+      <div class="color-row">
+        <input type="color" id="bgColorPicker" value="#f2f2f7" oninput="changePageBg(this.value)">
+        <button class="action-btn" onclick="resetPageBg()" style="margin:0;">Reset Page Color</button>
+      </div>
+    </label>
+
+    <label>Text & Card Theme:
+      <div class="btn-row">
+        <button class="action-btn" onclick="setTheme('auto')">Auto</button>
+        <button class="action-btn" onclick="setTheme('light')">Light Cards</button>
+        <button class="action-btn" onclick="setTheme('dark')">Dark Cards</button>
+      </div>
+    </label>
+
+    <label>App Icon Color:
+      <div class="color-row">
+        <input type="color" value="#2c6fd6" oninput="changeIconColor(this.value)">
+        <button class="action-btn" onclick="resetIcon()" style="margin:0;">Reset Icon</button>
+      </div>
+    </label>
+
+    <label>Upload Icon Image:
+      <input type="file" accept="image/*" onchange="uploadIcon(this)">
+    </label>
+
+    <p>You can also tap any text directly on the screen to edit it. Tap the link or top-right settings icon to reopen this menu.</p>
+  </div>
+</div>
+
+<script>
+  const modal = document.getElementById('modalBackdrop');
+  const themeColorMeta = document.getElementById('themeColorMeta');
+  let themeMode = 'auto';
+
+  function openModal() {
+    document.getElementById('versionInput').value = document.getElementById('iosVersionText').textContent;
+    document.getElementById('sizeInput').value = document.getElementById('iosSizeText').textContent;
+    document.getElementById('desc1Input').value = document.getElementById('descText1').textContent;
+    document.getElementById('desc2Input').value = document.getElementById('descText2').textContent;
+    document.getElementById('linkInput').value = document.getElementById('securityLink').textContent;
+    modal.classList.add('open');
+  }
+
+  function closeModal() {
+    modal.classList.remove('open');
+  }
+
+  function closeModalOnBackdrop(e) {
+    if (e.target === modal) closeModal();
+  }
+
+  function setState(s) {
+    document.getElementById('updateView').style.display = s === 'update' ? 'block' : 'none';
+    document.getElementById('noUpdateView').style.display = s === 'none' ? 'block' : 'none';
+    closeModal();
+  }
+
+  function isDarkColor(hex) {
+    const clean = hex.replace('#', '');
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance < 0.55;
+  }
+
+  function applyTheme(hex) {
+    if (themeMode === 'dark') {
+      document.body.classList.add('dark-theme');
+    } else if (themeMode === 'light') {
+      document.body.classList.remove('dark-theme');
+    } else {
+      document.body.classList.toggle('dark-theme', isDarkColor(hex));
+    }
+  }
+
+  function setTheme(mode) {
+    themeMode = mode;
+    applyTheme(document.getElementById('bgColorPicker').value);
+  }
+
+  function changePageBg(color) {
+    document.documentElement.style.setProperty('--bg-page', color);
+    document.documentElement.style.backgroundColor = color;
+    document.body.style.backgroundColor = color;
+    themeColorMeta.setAttribute('content', color);
+    applyTheme(color);
+  }
+
+  function resetPageBg() {
+    themeMode = 'auto';
+    document.getElementById('bgColorPicker').value = '#f2f2f7';
+    changePageBg('#f2f2f7');
+  }
+
+  function changeIconColor(color) {
+    const box = document.getElementById('iconBox');
+    box.style.backgroundImage = 'none';
+    box.style.background = color;
+    document.getElementById('iconText').style.display = 'inline';
+  }
+
+  function uploadIcon(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const box = document.getElementById('iconBox');
+    box.style.backgroundImage = `url(${url})`;
+    document.getElementById('iconText').style.display = 'none';
+    closeModal();
+  }
+
+  function resetIcon() {
+    const box = document.getElementById('iconBox');
+    box.style.backgroundImage = '';
+    box.style.background = 'linear-gradient(135deg, #7ee8d6, #2c6fd6 55%, #1a2f8f)';
+    document.getElementById('iconText').style.display = 'inline';
+  }
+
+  document.getElementById('iconBox').addEventListener('click', e => {
+    if (e.target.id === 'iconText') return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = () => uploadIcon(input);
+    input.click();
+  });
+
+  setState('update');
+</script>
+</body>
+</html>
